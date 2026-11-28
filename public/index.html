@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DealDesk — Proposal Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --navy: #101827;
+            --navy-light: #182338;
+            --accent: #6c63ff;
+            --accent-light: #eeedff;
+            --surface: #ffffff;
+            --background: #f6f7fb;
+            --muted: #8a94a6;
+            --border: #e9ecf2;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'DM Sans', sans-serif;
+            background: var(--background);
+            color: #202b3c;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            font-family: 'Manrope', sans-serif;
+        }
+
+        .sidebar {
+            background: var(--navy);
+            color: #dce3ef;
+            width: 248px;
+            min-width: 248px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 13px;
+            margin-bottom: 5px;
+            border-radius: 9px;
+            color: #a9b4c7;
+            font-size: 13px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: var(--navy-light);
+            color: white;
+        }
+
+        .nav-item.active {
+            box-shadow: inset 3px 0 #8c83ff;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(30, 41, 59, .025);
+        }
+
+        .metric-icon {
+            width: 39px;
+            height: 39px;
+            border-radius: 11px;
+            display: grid;
+            place-items: center;
+        }
+
+        .table-row:hover {
+            background: #fafaff;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .status-Draft {
+            background: #fff5e8;
+            color: #bb781d;
+        }
+
+        .status-Sent {
+            background: #edf3ff;
+            color: #4775d1;
+        }
+
+        .status-Accepted {
+            background: #e9f8f0;
+            color: #268557;
+        }
+
+        .status-Rejected {
+            background: #fff0f0;
+            color: #c45b5b;
+        }
+
+        .status-Changes-Requested {
+            background: #fff7ed;
+            color: #c26a24;
+        }
+
+        .btn-primary {
+            background: #6259e8;
+            color: white;
+            transition: .2s;
+        }
+
+        .btn-primary:hover {
+            background: #5148d5;
+        }
+
+        .input {
+            width: 100%;
+            border: 1px solid #e2e6ee;
+            border-radius: 9px;
+            padding: 11px 13px;
+            outline: none;
+            font-size: 13px;
+            background: white;
+            color: #273449;
+        }
+
+        .input:focus {
+            border-color: #8179ff;
+            box-shadow: 0 0 0 3px rgba(108, 99, 255, .1);
+        }
+
+        .modal-backdrop {
+            background: rgba(12, 20, 35, .55);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-panel {
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .toast {
+            animation: slideIn .25s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(12px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @media(max-width: 850px) {
+            .sidebar {
+                width: 68px;
+                min-width: 68px;
+                padding-left: 9px;
+                padding-right: 9px;
+            }
+
+            .brand-text,
+            .nav-label,
+            .sidebar-bottom {
+                display: none;
+            }
+
+            .nav-item {
+                justify-content: center;
+                padding: 13px 5px;
+            }
+
+            .main-content {
+                padding: 20px !important;
+            }
+        }
+
+        @media(max-width: 600px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main-content {
+                padding: 15px !important;
+            }
+
+            .topbar {
+                padding: 14px !important;
+            }
+
+            .metric-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="flex min-h-screen">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar min-h-screen flex flex-col px-4 py-6">
+
+            <div class="flex items-center gap-3 px-2 mb-10">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center">
+                    <i data-lucide="files" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="brand-text">
+                    <h1 class="text-white font-extrabold text-lg tracking-tight">DealDesk</h1>
+                    <p class="text-slate-500 text-[10px] tracking-widest uppercase">Workspace</p>
+                </div>
+            </div>
+
+            <p class="text-[10px] uppercase tracking-widest text-slate-500 font-bold px-3 mb-3 nav-label">
+                Workspace
+            </p>
+
+            <nav>
+                <div class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span class="nav-label">Overview</span>
+                </div>
+
+                <div class="nav-item" data-section="proposals" onclick="showSection('proposals')">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span class="nav-label">All Proposals</span>
+                </div>
+            </nav>
+
+            <div class="mt-10">
+                <p class="text-[10px] uppercase tracking-widest text-slate-500 font-bold px-3 mb-3 nav-label">
+                    Management
+                </p>
+
+                <div class="nav-item" data-section="clients" onclick="showSection('clients')">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span class="nav-label">Clients</span>
+                </div>
+            </div>
+
+            <div class="sidebar-bottom mt-auto border-t border-slate-700 pt-5">
+                <div class="flex items-center gap-3 px-2">
+                    <div
+                        class="w-9 h-9 rounded-full bg-indigo-400/20 text-indigo-200 flex items-center justify-center font-bold text-sm">
+                        DD
+                    </div>
+                    <div>
+                        <p class="text-white text-xs font-semibold">DealDesk Demo</p>
+                        <p class="text-slate-500 text-[10px]">Workspace Admin</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN -->
+        <main class="main-content flex-1 min-w-0 p-8">
+
+            <!-- TOP BAR -->
+            <header class="topbar flex flex-wrap items-center justify-between gap-4 mb-8">
+                <div>
+                    <p class="text-xs text-slate-400 mb-1">Workspace / <span id="breadcrumb">Overview</span></p>
+                    <h2 id="page-title" class="text-2xl font-extrabold text-slate-800">Overview</h2>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                        <span id="connection-dot" class="w-2 h-2 rounded-full bg-yellow-400"></span>
+                        <span id="connection-text" class="text-xs text-slate-500">Connecting...</span>
+                    </div>
+
+                    <button onclick="openCreateModal()"
+                        class="btn-primary rounded-lg px-4 py-2.5 text-sm font-semibold flex items-center gap-2">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        New Proposal
+                    </button>
+                </div>
+            </header>
+
+            <!-- DASHBOARD SECTION -->
+            <section id="dashboard-section">
+
+                <div class="mb-6">
+                    <h3 class="font-bold text-slate-800 text-lg">Good to see you.</h3>
+                    <p class="text-sm text-slate-400 mt-1">Here's what's happening with your proposals.</p>
+                </div>
+
+                <div class="metric-grid grid grid-cols-2 lg:grid-cols-5 gap-4 mb-7">
+
+                    <div class="card p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xs text-slate-400 font-semibold">Total Proposals</span>
+                            <div class="metric-icon bg-indigo-50 text-indigo-600">
+                                <i data-lucide="files" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 id="metric-total" class="text-2xl font-extrabold">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">All proposals</p>
+                    </div>
+
+                    <div class="card p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xs text-slate-400 font-semibold">Draft</span>
+                            <div class="metric-icon bg-amber-50 text-amber-600">
+                                <i data-lucide="file-edit" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 id="metric-draft" class="text-2xl font-extrabold">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">In progress</p>
+                    </div>
+
+                    <div class="card p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xs text-slate-400 font-semibold">Sent</span>
+                            <div class="metric-icon bg-blue-50 text-blue-600">
+                                <i data-lucide="send" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 id="metric-sent" class="text-2xl font-extrabold">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Awaiting response</p>
+                    </div>
+
+                    <div class="card p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xs text-slate-400 font-semibold">Accepted</span>
+                            <div class="metric-icon bg-emerald-50 text-emerald-600">
+                                <i data-lucide="check-circle" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 id="metric-accepted" class="text-2xl font-extrabold">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Won proposals</p>
+                    </div>
+
+                    <div class="card p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="text-xs text-slate-400 font-semibold">Rejected</span>
+                            <div class="metric-icon bg-rose-50 text-rose-600">
+                                <i data-lucide="x-circle" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <h3 id="metric-rejected" class="text-2xl font-extrabold">0</h3>
+                        <p class="text-[11px] text-slate-400 mt-1">Not converted</p>
+                    </div>
+                </div>
+
+                <!-- VALUE CARD -->
+                <div class="card p-6 mb-7 flex flex-wrap justify-between items-center gap-5">
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold mb-2">Total Proposal Value</p>
+                        <h2 id="total-value" class="text-3xl font-extrabold text-slate-800">$0.00</h2>
+                        <p class="text-xs text-slate-400 mt-2">Sum of all proposal amounts</p>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600">
+                        <i data-lucide="chart-no-axes-combined" class="w-7 h-7"></i>
+                    </div>
+                </div>
+
+                <!-- RECENT PROPOSALS -->
+                <div class="card overflow-hidden">
+                    <div class="p-5 flex items-center justify-between border-b border-slate-100">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Recent Proposals</h3>
+                            <p class="text-xs text-slate-400 mt-1">Your latest client proposals</p>
+                        </div>
+                        <button onclick="showSection('proposals')"
+                            class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">
+                            View all →
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+                                <tr>
+                                    <th class="px-5 py-4">Client / Project</th>
+                                    <th class="px-5 py-4">Amount</th>
+                                    <th class="px-5 py-4">Status</th>
+                                    <th class="px-5 py-4">Created</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-table">
+                                <tr>
+                                    <td colspan="4" class="p-8 text-center text-slate-400 text-sm">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PROPOSALS SECTION -->
+            <section id="proposals-section" class="hidden">
+
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="font-bold text-slate-800">All Proposals</h3>
+                        <p class="text-xs text-slate-400 mt-1">Manage your client proposals in one place.</p>
+                    </div>
+                    <span id="proposal-count" class="text-xs text-slate-400">0 proposals</span>
+                </div>
+
+                <div class="card p-4 mb-5 flex flex-wrap gap-3">
+                    <div class="relative flex-1 min-w-[200px]">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                        <input id="search-input" oninput="renderProposals()" class="input pl-10"
+                            placeholder="Search client or project...">
+                    </div>
+
+                    <select id="status-filter" onchange="renderProposals()" class="input w-auto min-w-[150px]">
+                        <option value="">All statuses</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Sent">Sent</option>
+                        <option value="Accepted">Accepted</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Changes Requested">Changes Requested</option>
+                    </select>
+
+                    <button onclick="loadAll()"
+                        class="border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                        <i data-lucide="refresh-cw" class="w-3 h-3 inline mr-1"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+                                <tr>
+                                    <th class="px-5 py-4">Client / Project</th>
+                                    <th class="px-5 py-4">Amount</th>
+                                    <th class="px-5 py-4">Timeline</th>
+                                    <th class="px-5 py-4">Status</th>
+                                    <th class="px-5 py-4">Created</th>
+                                    <th class="px-5 py-4">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="proposal-table">
+                                <tr>
+                                    <td colspan="6" class="p-8 text-center text-slate-400 text-sm">Loading proposals...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CLIENTS SECTION -->
+            <section id="clients-section" class="hidden">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h3 class="font-bold text-slate-800">Clients</h3>
+                        <p class="text-xs text-slate-400 mt-1">Manage your client contacts.</p>
+                    </div>
+                    <button onclick="openClientModal()"
+                        class="btn-primary px-4 py-2.5 rounded-lg text-sm font-semibold">+ Add New Client</button>
+                </div>
+                <div class="card p-4 mb-5 flex flex-wrap gap-3">
+                    <input id="client-search" oninput="renderClients()" class="input flex-1 min-w-[200px]"
+                        placeholder="Search clients...">
+                    <button onclick="loadClients()"
+                        class="border border-slate-200 rounded-lg px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Refresh</button>
+                </div>
+                <div class="card overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-400">
+                                <tr>
+                                    <th class="px-5 py-4">Client</th>
+                                    <th class="px-5 py-4">Company</th>
+                                    <th class="px-5 py-4">Email</th>
+                                    <th class="px-5 py-4">Proposals</th>
+                                    <th class="px-5 py-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="client-table">
+                                <tr>
+                                    <td colspan="5" class="p-8 text-center text-slate-400 text-sm">Loading clients...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="client-profile" class="hidden card p-5 mt-5"></div>
+            </section>
+
+            <footer class="mt-8 text-center text-[11px] text-slate-400">
+                DealDesk © 2026 · Proposal management, simplified.
+            </footer>
+        </main>
+    </div>
+
+    <!-- CREATE / EDIT MODAL -->
+    <div id="proposal-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="modal-panel bg-white w-full max-w-2xl rounded-2xl shadow-2xl">
+
+            <div class="flex items-center justify-between p-6 border-b border-slate-100">
+                <div>
+                    <h3 id="modal-title" class="font-extrabold text-lg">New Proposal</h3>
+                    <p class="text-xs text-slate-400 mt-1">Add or update proposal information.</p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="proposal-form" class="p-6 space-y-4">
+                <input type="hidden" id="proposal-id">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Client Name *</label>
+                        <input id="client-name" class="input" required maxlength="120" placeholder="e.g. Acme Corp">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Client Email</label>
+                        <input id="client-email" type="email" class="input" placeholder="client@example.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Project Title *</label>
+                        <input id="project-title" class="input" required maxlength="180"
+                            placeholder="e.g. Website Redesign">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Amount *</label>
+                        <input id="amount" type="number" min="0" step="0.01" class="input" required placeholder="5000">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Currency</label>
+                        <select id="currency" class="input">
+                            <option value="USD">USD ($)</option>
+                            <option value="INR">INR (₹)</option>
+                            <option value="EUR">EUR (€)</option>
+                            <option value="GBP">GBP (£)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-2">Timeline</label>
+                        <input id="timeline" class="input" maxlength="120" placeholder="e.g. 30 days">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">Proposal Content *</label>
+                    <textarea id="content" class="input min-h-[190px] resize-y" required maxlength="30000"
+                        placeholder="Write your proposal scope, deliverables, timeline and payment terms..."></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-2">Status</label>
+                    <select id="proposal-status" class="input">
+                        <option>Draft</option>
+                        <option>Sent</option>
+                        <option>Accepted</option>
+                        <option>Rejected</option>
+                        <option>Changes Requested</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()"
+                        class="px-5 py-2.5 text-sm font-semibold text-slate-500 hover:bg-slate-50 rounded-lg">
+                        Cancel
+                    </button>
+                    <button id="save-button" type="submit"
+                        class="btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold">
+                        Save Proposal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CLIENT MODAL -->
+    <div id="client-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="modal-panel bg-white w-full max-w-xl rounded-2xl shadow-2xl">
+            <div class="flex items-center justify-between p-6 border-b border-slate-100">
+                <div>
+                    <h3 id="client-modal-title" class="font-extrabold text-lg">Add New Client</h3>
+                    <p class="text-xs text-slate-400 mt-1">Save client contact details.</p>
+                </div>
+                <button onclick="closeClientModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+            </div>
+            <form id="client-form" class="p-6 space-y-4">
+                <input type="hidden" id="client-id">
+                <div><label class="block text-xs font-semibold text-slate-600 mb-2">Client Name *</label><input
+                        id="new-client-name" class="input" required maxlength="120" placeholder="Client name"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-2">Email</label><input
+                            id="new-client-email" type="email" class="input" placeholder="name@example.com"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-2">Company</label><input
+                            id="new-client-company" class="input" maxlength="180" placeholder="Company name"></div>
+                    <div><label class="block text-xs font-semibold text-slate-600 mb-2">Phone</label><input
+                            id="new-client-phone" class="input" maxlength="40" placeholder="Phone number"></div>
+                </div>
+                <div><label class="block text-xs font-semibold text-slate-600 mb-2">Notes</label><textarea
+                        id="new-client-notes" class="input min-h-[90px]" maxlength="5000"
+                        placeholder="Additional notes (optional)"></textarea></div>
+                <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeClientModal()"
+                        class="px-5 py-2.5 text-sm font-semibold text-slate-500 rounded-lg">Cancel</button>
+                    <button id="client-save-button" type="submit"
+                        class="btn-primary px-6 py-2.5 rounded-lg text-sm font-semibold">Save Client</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"
+        class="hidden fixed bottom-6 right-6 z-[100] toast bg-slate-900 text-white rounded-xl shadow-xl px-5 py-3 text-sm">
+    </div>
+
+    <script>
+        const API = "/api";
+
+        let proposals = [];
+        let clients = [];
+        let currentSection = "dashboard";
+
+        const $ = (id) => document.getElementById(id);
+
+        function escapeHTML(value) {
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+        }
+
+        function money(amount, currency) {
+            const symbols = { USD: "$", INR: "₹", EUR: "€", GBP: "£" };
+            const symbol = symbols[currency] || currency + " ";
+            return symbol + Number(amount || 0).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function dateFormat(value) {
+            if (!value) return "—";
+            return new Date(value).toLocaleDateString("en-US", {
+                day: "numeric",
+                month: "short",
+                year: "numeric"
+            });
+        }
+
+        function showToast(message, error = false) {
+            const toast = $("toast");
+            toast.textContent = message;
+            toast.className = "fixed bottom-6 right-6 z-[100] toast rounded-xl shadow-xl px-5 py-3 text-sm text-white " +
+                (error ? "bg-rose-600" : "bg-slate-900");
+            setTimeout(() => toast.classList.add("hidden"), 3200);
+        }
+
+        async function api(url, options = {}) {
+            const response = await fetch(API + url, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(options.headers || {})
+                }
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(data.error || "Something went wrong.");
+            }
+
+            return data;
+        }
+
+        function statusBadge(status) {
+            const statusClass = String(status || "").replace(/\s+/g, "-");
+            return `<span class="status status-${escapeHTML(statusClass)}">
+    <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+    ${escapeHTML(status)}
+  </span>`;
+        }
+
+        function renderRecent() {
+            const recent = proposals.slice(0, 5);
+            const table = $("recent-table");
+
+            if (!recent.length) {
+                table.innerHTML = `<tr><td colspan="4" class="p-10 text-center text-slate-400 text-sm">No proposals yet. Create your first proposal.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = recent.map(p => `
+    <tr class="table-row border-b border-slate-50 cursor-pointer" onclick="openEditModal('${p.id}')">
+      <td class="px-5 py-4">
+        <p class="text-sm font-bold text-slate-700">${escapeHTML(p.clientName)}</p>
+        <p class="text-xs text-slate-400 mt-1">${escapeHTML(p.projectTitle)}</p>
+      </td>
+      <td class="px-5 py-4 text-sm font-semibold">${money(p.amount, p.currency)}</td>
+      <td class="px-5 py-4">${statusBadge(p.status)}</td>
+      <td class="px-5 py-4 text-xs text-slate-400">${dateFormat(p.createdAt)}</td>
+    </tr>
+  `).join("");
+        }
+
+        function renderMetrics(summary) {
+            $("metric-total").textContent = summary.total;
+            $("metric-draft").textContent = summary.draft;
+            $("metric-sent").textContent = summary.sent;
+            $("metric-accepted").textContent = summary.accepted;
+            $("metric-rejected").textContent = summary.rejected;
+
+            $("total-value").textContent =
+                "$" + Number(summary.totalValue || 0).toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                });
+        }
+
+        function renderProposals() {
+            const search = $("search-input").value.toLowerCase().trim();
+            const status = $("status-filter").value;
+
+            const filtered = proposals.filter(p => {
+                const matchesSearch =
+                    p.clientName.toLowerCase().includes(search) ||
+                    p.projectTitle.toLowerCase().includes(search);
+
+                return matchesSearch && (!status || p.status === status);
+            });
+
+            $("proposal-count").textContent = `${filtered.length} proposals`;
+
+            const table = $("proposal-table");
+
+            if (!filtered.length) {
+                table.innerHTML = `<tr><td colspan="6" class="p-10 text-center text-slate-400 text-sm">No matching proposals found.</td></tr>`;
+                return;
+            }
+
+            table.innerHTML = filtered.map(p => `
+    <tr class="table-row border-b border-slate-50">
+      <td class="px-5 py-4">
+        <p class="text-sm font-bold text-slate-700">${escapeHTML(p.clientName)}</p>
+        <p class="text-xs text-slate-400 mt-1">${escapeHTML(p.projectTitle)}</p>
+      </td>
+      <td class="px-5 py-4 text-sm font-semibold">${money(p.amount, p.currency)}</td>
+      <td class="px-5 py-4 text-xs text-slate-500">${escapeHTML(p.timeline)}</td>
+      <td class="px-5 py-4">${statusBadge(p.status)}</td>
+      <td class="px-5 py-4 text-xs text-slate-400">${dateFormat(p.createdAt)}</td>
+      <td class="px-5 py-4 whitespace-nowrap">
+        <button onclick="openEditModal('${p.id}')" class="text-indigo-600 hover:text-indigo-900 text-xs font-bold mr-3">Edit</button>
+        <button onclick="sendProposal('${p.id}')" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold mr-3">${p.status === 'Sent' ? 'Resend' : 'Send email'}</button>
+        <button onclick="deleteProposal('${p.id}')" class="text-rose-500 hover:text-rose-700 text-xs font-bold">Delete</button>
+      </td>
+    </tr>
+  `).join("");
+        }
+
+        async function loadAll() {
+            try {
+                const [proposalData, summary] = await Promise.all([
+                    api("/proposals"),
+                    api("/summary")
+                ]);
+
+                proposals = proposalData;
+
+                renderMetrics(summary);
+                renderRecent();
+                renderProposals();
+
+                $("connection-dot").className = "w-2 h-2 rounded-full bg-emerald-500";
+                $("connection-text").textContent = "Connected";
+            } catch (error) {
+                $("connection-dot").className = "w-2 h-2 rounded-full bg-rose-500";
+                $("connection-text").textContent = "Disconnected";
+                showToast(error.message, true);
+            }
+        }
+
+        function showSection(section) {
+            currentSection = section;
+            $("dashboard-section").classList.toggle("hidden", section !== "dashboard");
+            $("proposals-section").classList.toggle("hidden", section !== "proposals");
+            $("clients-section").classList.toggle("hidden", section !== "clients");
+            const titles = { dashboard: "Overview", proposals: "All Proposals", clients: "Clients" };
+            $("page-title").textContent = titles[section] || "Overview";
+            $("breadcrumb").textContent = titles[section] || "Overview";
+            document.querySelectorAll(".nav-item[data-section]").forEach(item => {
+                item.classList.toggle("active", item.dataset.section === section);
+            });
+            if (section === "proposals") renderProposals();
+            if (section === "clients") loadClients();
+        }
+
+        async function loadClients() {
+            try {
+                clients = await api("/clients");
+                renderClients();
+            } catch (error) {
+                showToast(error.message, true);
+                $("client-table").innerHTML = `<tr><td colspan="5" class="p-8 text-center text-rose-500 text-sm">Could not load clients.</td></tr>`;
+            }
+        }
+
+        function renderClients() {
+            const query = ($("client-search")?.value || "").toLowerCase().trim();
+            const filtered = clients.filter(c => [c.name, c.email, c.company].join(" ").toLowerCase().includes(query));
+            const table = $("client-table");
+            if (!filtered.length) {
+                table.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400 text-sm">No clients found. Add your first client.</td></tr>`;
+                return;
+            }
+            table.innerHTML = filtered.map(c => `
+                <tr class="table-row border-b border-slate-50">
+                    <td class="px-5 py-4"><button onclick="viewClient('${c.id}')" class="text-sm font-bold text-indigo-600 hover:text-indigo-800">${escapeHTML(c.name)}</button><p class="text-xs text-slate-400 mt-1">${escapeHTML(c.phone || '')}</p></td>
+                    <td class="px-5 py-4 text-sm text-slate-600">${escapeHTML(c.company || '—')}</td>
+                    <td class="px-5 py-4 text-sm text-slate-600">${escapeHTML(c.email || '—')}</td>
+                    <td class="px-5 py-4 text-sm text-slate-600">${c.proposalCount || 0}</td>
+                    <td class="px-5 py-4"><button onclick="editClient('${c.id}')" class="text-indigo-600 text-xs font-bold mr-3">Edit</button><button onclick="deleteClient('${c.id}')" class="text-rose-500 text-xs font-bold">Delete</button></td>
+                </tr>`).join("");
+        }
+
+        function openClientModal(client = null) {
+            $("client-form").reset();
+            $("client-id").value = client?.id || "";
+            $("new-client-name").value = client?.name || "";
+            $("new-client-email").value = client?.email || "";
+            $("new-client-company").value = client?.company || "";
+            $("new-client-phone").value = client?.phone || "";
+            $("new-client-notes").value = client?.notes || "";
+            $("client-modal-title").textContent = client ? "Edit Client" : "Add New Client";
+            $("client-save-button").textContent = client ? "Save Changes" : "Save Client";
+            $("client-modal").classList.remove("hidden");
+        }
+
+        function closeClientModal() { $("client-modal").classList.add("hidden"); }
+        function editClient(id) { const client = clients.find(c => c.id === id); if (client) openClientModal(client); }
+
+        $("client-form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const id = $("client-id").value;
+            const payload = {
+                name: $("new-client-name").value.trim(), email: $("new-client-email").value.trim(),
+                company: $("new-client-company").value.trim(), phone: $("new-client-phone").value.trim(),
+                notes: $("new-client-notes").value.trim()
+            };
+            const button = $("client-save-button");
+            button.disabled = true; button.textContent = "Saving...";
+            try {
+                await api(id ? `/clients/${id}` : "/clients", { method: id ? "PUT" : "POST", body: JSON.stringify(payload) });
+                closeClientModal(); await loadClients(); showToast(id ? "Client updated." : "Client added.");
+            } catch (error) { showToast(error.message, true); }
+            finally { button.disabled = false; button.textContent = id ? "Save Changes" : "Save Client"; }
+        });
+
+        async function deleteClient(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client || !confirm(`Delete ${client.name} from your clients? Existing proposals will remain.`)) return;
+            try { await api(`/clients/${id}`, { method: "DELETE" }); await loadClients(); $("client-profile").classList.add("hidden"); showToast("Client deleted."); }
+            catch (error) { showToast(error.message, true); }
+        }
+
+        async function viewClient(id) {
+            try {
+                const data = await api(`/clients/${id}`);
+                const c = data.client;
+                const panel = $("client-profile");
+                panel.classList.remove("hidden");
+                panel.innerHTML = `<div class="flex items-start justify-between gap-3 mb-4"><div><h3 class="font-bold text-slate-800">${escapeHTML(c.name)}</h3><p class="text-xs text-slate-400 mt-1">${escapeHTML(c.company || 'Client profile')}</p></div><button onclick="$('client-profile').classList.add('hidden')" class="text-slate-400">Close</button></div><div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm mb-4"><div><span class="text-xs text-slate-400">Email</span><p>${escapeHTML(c.email || '—')}</p></div><div><span class="text-xs text-slate-400">Phone</span><p>${escapeHTML(c.phone || '—')}</p></div><div><span class="text-xs text-slate-400">Proposals</span><p>${data.proposals.length}</p></div></div><p class="text-xs text-slate-500 mb-4">${escapeHTML(c.notes || '')}</p><h4 class="font-bold text-sm mb-2">Proposal history</h4>${data.proposals.length ? data.proposals.map(p => `<div class="border-t border-slate-100 py-3 flex justify-between gap-3"><div><p class="text-sm font-semibold">${escapeHTML(p.projectTitle)}</p><p class="text-xs text-slate-400">${escapeHTML(p.status)} · ${dateFormat(p.createdAt)}</p></div><span class="text-sm font-semibold">${money(p.amount, p.currency)}</span></div>`).join('') : '<p class="text-xs text-slate-400">No proposals for this client yet.</p>'}`;
+                panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            } catch (error) { showToast(error.message, true); }
+        }
+
+        function openCreateModal() {
+            $("proposal-form").reset();
+            $("proposal-id").value = "";
+            $("modal-title").textContent = "Create New Proposal";
+            $("save-button").textContent = "Create Proposal";
+            $("proposal-status").value = "Draft";
+            $("proposal-modal").classList.remove("hidden");
+        }
+
+        function openEditModal(id) {
+            const p = proposals.find(item => item.id === id);
+            if (!p) return showToast("Proposal not found.", true);
+
+            $("proposal-id").value = p.id;
+            $("client-name").value = p.clientName;
+            $("client-email").value = p.clientEmail || "";
+            $("project-title").value = p.projectTitle;
+            $("amount").value = p.amount;
+            $("currency").value = p.currency;
+            $("timeline").value = p.timeline;
+            $("content").value = p.content;
+            $("proposal-status").value = p.status;
+
+            $("modal-title").textContent = "Edit Proposal";
+            $("save-button").textContent = "Save Changes";
+            $("proposal-modal").classList.remove("hidden");
+        }
+
+        function closeModal() {
+            $("proposal-modal").classList.add("hidden");
+        }
+
+        $("proposal-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const id = $("proposal-id").value;
+
+            const payload = {
+                clientName: $("client-name").value.trim(),
+                clientEmail: $("client-email").value.trim(),
+                projectTitle: $("project-title").value.trim(),
+                amount: Number($("amount").value),
+                currency: $("currency").value,
+                timeline: $("timeline").value.trim() || "Not specified",
+                content: $("content").value.trim(),
+                status: $("proposal-status").value
+            };
+
+            const button = $("save-button");
+            button.disabled = true;
+            button.textContent = "Saving...";
+
+            try {
+                if (id) {
+                    await api(`/proposals/${id}`, {
+                        method: "PUT",
+                        body: JSON.stringify(payload)
+                    });
+                    showToast("Proposal updated successfully.");
+                } else {
+                    await api("/proposals", {
+                        method: "POST",
+                        body: JSON.stringify(payload)
+                    });
+                    showToast("Proposal created successfully.");
+                }
+
+                closeModal();
+                await loadAll();
+            } catch (error) {
+                showToast(error.message, true);
+            } finally {
+                button.disabled = false;
+                button.textContent = id ? "Save Changes" : "Create Proposal";
+            }
+        });
+
+        async function sendProposal(id) {
+            const p = proposals.find(item => item.id === id);
+            if (!p) return;
+            if (!p.clientEmail) return showToast("Add the client's email before sending.", true);
+            if (!confirm(`Email this proposal to ${p.clientEmail}?`)) return;
+            try {
+                const result = await api(`/proposals/${id}/send`, { method: "POST" });
+                await loadAll();
+                try { await navigator.clipboard.writeText(result.link); showToast(`Proposal emailed. Link copied to clipboard.`); }
+                catch { showToast(`Proposal emailed to ${result.sentTo}.`); }
+            } catch (error) { showToast(error.message, true); }
+        }
+
+        async function deleteProposal(id) {
+            const p = proposals.find(item => item.id === id);
+            if (!p) return;
+
+            if (!confirm(`Delete the proposal for ${p.clientName}? This cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                await api(`/proposals/${id}`, { method: "DELETE" });
+                showToast("Proposal deleted.");
+                await loadAll();
+            } catch (error) {
+                showToast(error.message, true);
+            }
+        }
+
+        $("proposal-modal").addEventListener("click", event => {
+            if (event.target === $("proposal-modal")) closeModal();
+        });
+        $("client-modal").addEventListener("click", event => {
+            if (event.target === $("client-modal")) closeClientModal();
+        });
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") { closeModal(); closeClientModal(); }
+        });
+
+        async function init() {
+            if (window.lucide) lucide.createIcons();
+            await loadAll();
+
+            // Refresh dashboard data periodically.
+            setInterval(loadAll, 15000);
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

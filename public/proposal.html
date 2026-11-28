@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Review Proposal | DealDesk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+    <main class="max-w-3xl mx-auto px-4 py-10">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <header class="p-7 border-b border-slate-100">
+                <p class="text-xs font-bold tracking-widest text-indigo-600 uppercase">Proposal</p>
+                <h1 id="title" class="text-2xl font-bold mt-2">Loading proposal…</h1>
+                <p id="client" class="text-sm text-slate-500 mt-2"></p>
+            </header>
+            <section class="p-7 space-y-6">
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 rounded-xl p-4">
+                        <p class="text-xs text-slate-500">Project price</p>
+                        <p id="price" class="text-xl font-bold mt-1"></p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-4">
+                        <p class="text-xs text-slate-500">Estimated timeline</p>
+                        <p id="timeline" class="text-xl font-bold mt-1"></p>
+                    </div>
+                </div>
+                <div>
+                    <h2 class="font-bold mb-2">Scope and details</h2>
+                    <p id="content" class="text-sm leading-7 whitespace-pre-wrap text-slate-600"></p>
+                </div>
+                <div id="response-area" class="border-t border-slate-100 pt-6">
+                    <h2 class="font-bold mb-3">Your response</h2><textarea id="note"
+                        class="w-full border border-slate-300 rounded-lg p-3 text-sm" rows="3"
+                        placeholder="Optional note. Required if requesting changes."></textarea>
+                    <div class="flex flex-wrap gap-3 mt-4"><button onclick="respond('accept')"
+                            class="bg-emerald-600 text-white rounded-lg px-5 py-3 text-sm font-semibold">Accept
+                            proposal</button><button onclick="respond('changes')"
+                            class="bg-amber-500 text-white rounded-lg px-5 py-3 text-sm font-semibold">Request
+                            changes</button><button onclick="respond('reject')"
+                            class="border border-slate-300 rounded-lg px-5 py-3 text-sm font-semibold">Reject</button>
+                    </div>
+                </div>
+                <p id="message" class="text-sm"></p>
+            </section>
+        </div>
+        <p class="text-center text-xs text-slate-400 mt-5">Secure proposal link powered by DealDesk</p>
+    </main>
+    <script>
+        const token = location.pathname.split('/').filter(Boolean).pop(); let current = null;
+        function money(n, c) { const s = { INR: '₹', USD: '$', EUR: '€', GBP: '£' }; return (s[c] || c + ' ') + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+        async function load() { const r = await fetch(`/api/public/proposals/${encodeURIComponent(token)}`); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not load proposal'); current = d; document.getElementById('title').textContent = d.projectTitle; document.getElementById('client').textContent = `Prepared for ${d.clientName}`; document.getElementById('price').textContent = money(d.amount, d.currency); document.getElementById('timeline').textContent = d.timeline; document.getElementById('content').textContent = d.content; if (d.status !== 'Sent') { document.getElementById('response-area').innerHTML = `<p class="text-sm font-semibold">This proposal is ${d.status.toLowerCase()}.</p>${d.responseNote ? `<p class="text-sm text-slate-500 mt-2">${d.responseNote.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</p>` : ''}`; } }
+        async function respond(action) { const note = document.getElementById('note').value.trim(); if (action === 'changes' && !note) { document.getElementById('message').textContent = 'Please describe the changes you need.'; return; } const labels = { accept: 'accept this proposal', reject: 'reject this proposal', changes: 'request changes to this proposal' }; if (!confirm(`Are you sure you want to ${labels[action]}?`)) return; const r = await fetch(`/api/public/proposals/${encodeURIComponent(token)}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, note }) }); const d = await r.json(); if (!r.ok) { document.getElementById('message').textContent = d.error || 'Could not submit response.'; return; } document.getElementById('response-area').innerHTML = `<p class="font-semibold text-emerald-700">Your response has been recorded: ${d.status}.</p>`; }
+        load().catch(e => { document.getElementById('title').textContent = 'Proposal unavailable'; document.getElementById('message').textContent = e.message; });
+    </script>
+</body>
+
+</html>
