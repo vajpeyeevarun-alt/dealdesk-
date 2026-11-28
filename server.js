@@ -5,7 +5,6 @@ const cors = require("cors");
 const path = require("path");
 const { Pool } = require("pg");
 const { randomUUID, randomBytes } = require("crypto");
-const nodemailer = require("nodemailer");
 
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StreamableHTTPServerTransport } = require("@modelcontextprotocol/sdk/server/streamableHttp.js");
@@ -342,30 +341,74 @@ app.delete("/api/proposals/:id", async (req, res) => {
 
 // CUSTOMER-FACING PROPOSAL AND EMAIL
 
-function getMailer() {
-    const required = [
-        "SMTP_HOST",
-        "SMTP_PORT",
-        "SMTP_USER",
-        "SMTP_PASS",
-        "FROM_EMAIL"
-    ];
+const BREVO_SEND_EMAIL_URL = "https://api.brevo.com/v3/smtp/email";
 
+function getBrevoConfig() {
+    const required = ["BREVO_API_KEY", "FROM_EMAIL"];
     const missing = required.filter(key => !process.env[key]);
 
     if (missing.length) {
         throw new Error(`Email is not configured. Missing: ${missing.join(", ")}`);
     }
 
-    return nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT),
-        secure: String(process.env.SMTP_SECURE || "false") === "true",
-        auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS
+    return {
+        apiKey: process.env.BREVO_API_KEY,
+        fromEmail: process.env.FROM_EMAIL
+    };
+}
+
+// Sends a transactional email via Brevo's HTTPS API (replaces the former
+// Nodemailer/SMTP transport). Throws with a clear message on any failure,
+// and never logs or returns the API key.
+async function sendViaBrevo({ to, subject, text, html }) {
+    const { apiKey, fromEmail } = getBrevoConfig();
+
+    let response;
+
+    try {
+        response = await fetch(BREVO_SEND_EMAIL_URL, {
+            method: "POST",
+            headers: {
+                "api-key": apiKey,
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify({
+                sender: {
+                    name: process.env.BUSINESS_NAME || "Our Team",
+                    email: fromEmail
+                },
+                to: [{ email: to }],
+                subject,
+                textContent: text,
+                htmlContent: html
+            })
+        });
+    } catch (networkError) {
+        console.error("Brevo request failed:", networkError);
+        throw new Error("Could not reach the email service. Please try again.");
+    }
+
+    if (!response.ok) {
+        let details = "";
+
+        try {
+            const body = await response.json();
+            details = body?.message || body?.code || "";
+        } catch {
+            // response body wasn't JSON; fall back to status text only
         }
-    });
+
+        console.error(
+            `Brevo send failed: ${response.status} ${response.statusText}${details ? ` - ${details}` : ""}`
+        );
+
+        throw new Error(
+            `Email could not be sent (Brevo ${response.status}).${details ? ` ${details}` : ""}`
+        );
+    }
+
+    return response.json().catch(() => ({}));
 }
 
 function escapeEmailHtml(value) {
@@ -401,10 +444,8 @@ async function sendProposalById(proposalId) {
     ).replace(/\/$/, "");
 
     const link = `${baseUrl}/p/${token}`;
-    const mailer = getMailer();
 
-    await mailer.sendMail({
-        from: process.env.FROM_EMAIL,
+    await sendViaBrevo({
         to: proposal.client_email,
         subject: `Proposal: ${proposal.project_title}`,
 
